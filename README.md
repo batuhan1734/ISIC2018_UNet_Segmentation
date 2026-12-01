@@ -94,7 +94,7 @@ To view these examples, please open the Colab notebook linked below and scroll t
 ---
 
 ## 💬 Discussion & Insights
-Even with limited data, the U-Net model achieved competitive results.  
+Even with limited data, the U-Net model achieved the validation scores above.  
 Errors were mostly due to **boundary ambiguity**, **small lesions**, or **noise artifacts** such as hair or glare.  
 Future improvements can include:
 - Using full dataset (2594 images)
@@ -107,7 +107,7 @@ Future improvements can include:
 
 ## 🔗 Resources
 
-- **Google Colab Notebook:** [Add your Colab Link Here]  
+- **Google Colab Notebook:** [Open the project notebook](https://colab.research.google.com/github/batuhan1734/ISIC2018_UNet_Segmentation/blob/main/Computer_Vision_and_AI_Set_Exercise.ipynb)  
 - **Dataset:** [ISIC 2018 Challenge Dataset](https://challenge.isic-archive.com/data#2018)  
 - **License:** CC-BY-NC  
 
@@ -132,3 +132,32 @@ archivePrefix={arXiv}
 **[Batuhan Tunali]**  
 MSc Data Analytics, BSBI  
 📅 2025
+
+### Inspect the three hardest validation images
+
+Run this cell after the notebook's prediction visualization. It ranks the validation images by per-image Dice at the same 0.5 threshold. Each row displays the input, reference mask and predicted mask.
+
+```python
+hardest = []
+model.eval()
+with torch.no_grad():
+    for images, masks in val_loader:
+        predictions = (model(images.to(device)) > 0.5).cpu()
+        for image, mask, prediction in zip(images, masks, predictions):
+            target = mask.squeeze() > 0.5
+            predicted = prediction.squeeze()
+            size = target.sum().item() + predicted.sum().item()
+            score = 2 * (target & predicted).sum().item() / size if size else 1.0
+            hardest.append((score, image.cpu(), target, predicted))
+            hardest.sort(key=lambda result: result[0])
+            del hardest[3:]
+
+for score, image, target, predicted in hardest:
+    fig, axes = plt.subplots(1, 3)
+    for ax, data, title in zip(axes, [unnormalize(image), target, predicted],
+                               [f"Dice {score:.3f}", "Reference", "Prediction"]):
+        ax.imshow(data, cmap="gray")
+        ax.set_title(title)
+        ax.axis("off")
+    plt.show()
+```
